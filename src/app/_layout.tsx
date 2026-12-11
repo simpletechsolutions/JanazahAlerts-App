@@ -1,11 +1,19 @@
-import { Stack } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { useColorScheme } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SessionProvider } from "@/lib/session";
 import { useColors } from "@/lib/theme";
 
 export default function RootLayout() {
   const c = useColors();
+  const base = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
+  // The navigator paints its own background behind screen transitions; without this it's white.
+  const navTheme = {
+    ...base,
+    colors: { ...base.colors, primary: c.accent, background: c.background, card: c.surface, text: c.text, border: c.border },
+  };
   return (
+    <ThemeProvider value={navTheme}>
     <SessionProvider>
       <StatusBar style="auto" />
       <Stack
@@ -26,5 +34,6 @@ export default function RootLayout() {
         <Stack.Screen name="admin" options={{ title: "Requests" }} />
       </Stack>
     </SessionProvider>
+    </ThemeProvider>
   );
 }
