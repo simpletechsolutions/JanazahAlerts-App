@@ -41,9 +41,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let stopMosque = () => {};
+    let latest = 0; // a newer auth change makes an older callback stale after its await
     const stopAuth = onAuthStateChanged(auth, async (u) => {
+      const run = ++latest;
       stopMosque();
+      stopMosque = () => {};
       setUser(u);
+      setMosque(null);
       if (!u) {
         setMosque(null);
         setIsAdmin(false);
@@ -52,6 +56,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       setAuthLoading(true);
       const admin = await getDoc(doc(db, "admins", u.uid)).then((d) => d.exists(), () => false);
+      if (run !== latest) return;
       setIsAdmin(admin);
       stopMosque = onSnapshot(
         doc(db, "mosques", u.uid),
