@@ -1,11 +1,13 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Body, Button, Card, Field, Loading, Title } from "@/components/ui";
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, Field, Loading, Logo } from "@/components/ui";
 import { lookupPostcode } from "@/lib/geo";
 import { markPostcodePrompted } from "@/lib/postcodePrompt";
 import { DEFAULT_RADIUS_MILES, useSession } from "@/lib/session";
-import { radius, shadow, space, useColors } from "@/lib/theme";
+import { font, radius, shadow, space, useColors } from "@/lib/theme";
 
 function close() {
   if (router.canGoBack()) router.back();
@@ -16,7 +18,19 @@ function close() {
 export default function PostcodeScreen() {
   const c = useColors();
   const { home, homeLoading } = useSession();
+  const insets = useSafeAreaInsets();
+  const sheet = useWindowDimensions().width < 600; // bottom sheet on phones, centred dialog on wider screens
   useEffect(markPostcodePrompted, []);
+
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    // Capture phase: react-native-web inputs stop keydown from bubbling.
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, []);
 
   return (
     <View style={{ flex: 1 }}>
@@ -28,12 +42,59 @@ export default function PostcodeScreen() {
       />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }]} />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: space.lg }} keyboardShouldPersistTaps="handled">
-          <Card style={{ width: "100%", maxWidth: 420, alignSelf: "center", borderRadius: radius.sheet, padding: space.xl, gap: space.lg, ...shadow.raised }}>
+        <ScrollView
+          contentContainerStyle={
+            sheet
+              ? { flexGrow: 1, justifyContent: "flex-end", paddingTop: insets.top + space.lg }
+              : { flexGrow: 1, justifyContent: "center", padding: space.lg }
+          }
+          keyboardShouldPersistTaps="handled"
+        >
+          <View
+            role="dialog"
+            aria-modal
+            aria-label="Your postcode"
+            style={[
+              { backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, padding: space.xl, gap: space.lg },
+              shadow.raised,
+              sheet
+                ? {
+                    borderTopLeftRadius: radius.sheet,
+                    borderTopRightRadius: radius.sheet,
+                    borderBottomWidth: 0,
+                    paddingTop: space.md,
+                    paddingBottom: space.xl + insets.bottom,
+                  }
+                : { width: "100%", maxWidth: 420, alignSelf: "center", borderRadius: radius.sheet },
+            ]}
+          >
+            {sheet ? <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: c.borderStrong, alignSelf: "center" }} /> : null}
+            <View style={{ alignItems: "center" }}>
+              <Logo size={60} />
+            </View>
             {/* The form takes its initial value from the saved postcode, so wait for it to load. */}
             {homeLoading ? <Loading /> : <PostcodeForm />}
             <Button title={home ? "Cancel" : "Not now"} variant="ghost" onPress={close} />
-          </Card>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              onPress={close}
+              style={({ pressed }) => ({
+                position: "absolute",
+                top: space.md,
+                right: space.md,
+                width: 44,
+                height: 44,
+                borderRadius: radius.pill,
+                backgroundColor: c.surfaceMuted,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: pressed ? 0.85 : 1,
+              })}
+            >
+              <Ionicons name="close" size={22} color={c.text} />
+            </Pressable>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -41,6 +102,7 @@ export default function PostcodeScreen() {
 }
 
 function PostcodeForm() {
+  const c = useColors();
   const { home, setHome } = useSession();
   const [value, setValue] = useState(home?.postcode ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -68,11 +130,17 @@ function PostcodeForm() {
 
   return (
     <>
-      <Title>What's your postcode?</Title>
-      <Body>We'll show janazahs near you. Your postcode stays on this device.</Body>
-      {home ? <Body muted>Currently {home.postcode}</Body> : null}
+      <View style={{ gap: space.xs }}>
+        <Text accessibilityRole="header" style={[font.title, { color: c.text, textAlign: "center" }]}>
+          Find janazahs near you
+        </Text>
+        <Text style={[font.body, { color: c.textSecondary, textAlign: "center" }]}>Enter your postcode. It stays on this device.</Text>
+      </View>
+      {home ? <Text style={[font.body, { color: c.textSecondary, textAlign: "center" }]}>Currently {home.postcode}</Text> : null}
       <Field
         label="Postcode"
+        placeholder="e.g. E1 1JQ"
+        autoFocus={Platform.OS === "web"}
         value={value}
         onChangeText={(text) => {
           setValue(text);
@@ -86,7 +154,7 @@ function PostcodeForm() {
         returnKeyType="go"
         onSubmitEditing={save}
       />
-      <Button title="Continue" onPress={save} loading={saving} />
+      <Button title="Show janazahs" onPress={save} loading={saving} />
     </>
   );
 }
