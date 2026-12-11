@@ -1,13 +1,14 @@
+import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
-import { router, Stack, useLocalSearchParams, useNavigation } from "expo-router";
+import { router, Stack, useCanGoBack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Platform, Pressable, Share, Text, View } from "react-native";
 import { openDirections } from "@/components/JanazahCard";
-import { Body, Button, Card, Loading, Message, Screen, Title } from "@/components/ui";
+import { Body, Button, Card, CardSkeleton, Message, Screen } from "@/components/ui";
 import { deleteJanazah, useJanazah } from "@/lib/data";
 import { distanceMiles } from "@/lib/geo";
 import { useSession } from "@/lib/session";
-import { useColors } from "@/lib/theme";
+import { font, radius, space, useColors } from "@/lib/theme";
 import type { Janazah } from "@/lib/types";
 
 /** "Saturday 12 December, 1:30 pm". Built from parts because ICU versions punctuate the combined format differently. */
@@ -36,7 +37,7 @@ export default function JanazahScreen() {
   const { janazah, loading, error } = useJanazah(id);
   const { user, isAdmin, home } = useSession();
   const c = useColors();
-  const navigation = useNavigation();
+  const canGoBack = useCanGoBack();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: "success" | "error"; text: string } | null>(null);
@@ -45,8 +46,8 @@ export default function JanazahScreen() {
   const header = (
     <Stack.Screen
       options={{
-        title: janazah?.name ?? "Janazah",
-        headerLeft: navigation.canGoBack()
+        title: "Janazah",
+        headerLeft: canGoBack
           ? undefined
           : () => (
               <Pressable accessibilityRole="link" onPress={() => router.replace("/")} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12 }}>
@@ -62,7 +63,7 @@ export default function JanazahScreen() {
     return (
       <Screen>
         {header}
-        <Loading />
+        <CardSkeleton />
       </Screen>
     );
   }
@@ -71,7 +72,7 @@ export default function JanazahScreen() {
       <Screen>
         {header}
         <Message tone="error">{error}</Message>
-        <Button title="See all janazahs" variant="secondary" onPress={() => router.replace("/")} />
+        <Button title="See all janazahs" variant="secondary" onPress={() => router.replace("/janazahs")} />
       </Screen>
     );
   }
@@ -80,7 +81,7 @@ export default function JanazahScreen() {
       <Screen>
         {header}
         <Message>This janazah was removed or the link is wrong</Message>
-        <Button title="See all janazahs" onPress={() => router.replace("/")} />
+        <Button title="See all janazahs" onPress={() => router.replace("/janazahs")} />
       </Screen>
     );
   }
@@ -124,31 +125,47 @@ export default function JanazahScreen() {
     <Screen>
       {header}
       {passed ? <Message tone="warning">This janazah has passed</Message> : null}
-      <Card style={{ gap: 16 }}>
-        <Title>{janazah.name}</Title>
-        <View style={{ gap: 2 }}>
-          <Text style={{ color: c.accentText, fontSize: 17, fontWeight: "600" }}>{fullWhen(janazah.startsAt)}</Text>
-          {passed ? null : <Body muted>{fromNow(janazah.startsAt)}</Body>}
-        </View>
-        <View style={{ gap: 2 }}>
-          <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>{janazah.mosqueName}</Text>
-          <Body>
-            {janazah.address}, {janazah.postcode}
-          </Body>
-          {home ? (
-            <Body muted>
-              {distanceMiles(home, janazah).toFixed(1)} miles from {home.postcode}
-            </Body>
-          ) : null}
-        </View>
-        {janazah.notes ? <Body>{janazah.notes}</Body> : null}
+      <View style={{ backgroundColor: c.hero, borderRadius: 24, padding: 20, gap: space.sm }}>
+        <Text style={[font.label, { color: c.onHeroMuted }]}>Janazah prayer</Text>
+        <Text accessibilityRole="header" style={[font.display, { color: c.onHero }]}>
+          {janazah.name}
+        </Text>
+        <Text style={[font.bodyStrong, { color: c.onHero }]}>{fullWhen(janazah.startsAt)}</Text>
+        {passed ? null : (
+          <View style={{ alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.14)", borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6 }}>
+            <Text style={[font.small, { color: c.onHero, fontWeight: "600" }]}>{fromNow(janazah.startsAt)}</Text>
+          </View>
+        )}
+      </View>
+      <Card style={{ gap: space.lg }}>
+        <Row icon="business" title={janazah.mosqueName} detail={`${janazah.address}, ${janazah.postcode}`} />
+        {home ? <Row icon="navigate" title={`${distanceMiles(home, janazah).toFixed(1)} miles away`} detail={`from ${home.postcode}`} /> : null}
+        {janazah.notes ? <Row icon="document-text" title="Notes" detail={janazah.notes} /> : null}
       </Card>
-      <Button title="Directions" onPress={() => openDirections(janazah)} />
-      <Button title="Share" variant="secondary" onPress={() => share(janazah)} />
+      <Button title="Directions" icon="navigate-outline" onPress={() => openDirections(janazah)} />
+      <Button title="Share" icon="share-outline" variant="secondary" onPress={() => share(janazah)} />
       {feedback ? <Message tone={feedback.tone}>{feedback.text}</Message> : null}
       {user && (user.uid === janazah.postedBy || isAdmin) ? (
-        <Button title={confirming ? "Tap again to delete" : "Delete"} variant="danger" loading={deleting} onPress={remove} />
+        <View style={{ marginTop: space.xl }}>
+          <Button title={confirming ? "Tap again to delete" : "Delete"} variant="danger" loading={deleting} onPress={remove} />
+        </View>
       ) : null}
     </Screen>
+  );
+}
+
+/** An icon in a circle beside a bold line and a detail line. */
+function Row({ icon, title, detail }: { icon: keyof typeof Ionicons.glyphMap; title: string; detail: string }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: "row", gap: space.md }}>
+      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
+        <Ionicons name={icon} size={18} color={c.onAccentSoft} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[font.bodyStrong, { color: c.text }]}>{title}</Text>
+        <Body muted>{detail}</Body>
+      </View>
+    </View>
   );
 }
