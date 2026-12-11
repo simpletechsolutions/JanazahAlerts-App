@@ -102,6 +102,7 @@ export function Field({ label, error, ...input }: TextInputProps & { label: stri
           paddingHorizontal: 14,
           minHeight: 48,
           fontSize: 16,
+          ...(input.multiline && { paddingVertical: 12, minHeight: 96, textAlignVertical: "top" as const }),
         }}
       />
       {error ? <Text style={{ color: c.danger, fontSize: 13 }}>{error}</Text> : null}

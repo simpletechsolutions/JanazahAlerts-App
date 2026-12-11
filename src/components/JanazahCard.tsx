@@ -22,36 +22,29 @@ type Props = { janazah: Janazah; distanceMiles?: number; onPress?: () => void };
 /** One janazah: name, mosque, when, where, distance and a Directions button. */
 export function JanazahCard({ janazah: j, distanceMiles, onPress }: Props) {
   const c = useColors();
+  // Directions sits outside the Pressable: a button inside a button is invalid HTML on web.
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? "button" : undefined}
-      style={({ pressed }) => ({
-        backgroundColor: c.surface,
-        borderRadius: radius.card,
-        borderWidth: 1,
-        borderColor: c.border,
-        padding: 16,
-        gap: 6,
-        opacity: pressed ? 0.9 : 1,
-      })}
-    >
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-        <Text style={{ color: c.text, fontSize: 18, fontWeight: "700", flexShrink: 1 }}>{j.name}</Text>
-        {distanceMiles !== undefined ? (
-          <Text style={{ color: c.textSecondary, fontSize: 14 }}>{distanceMiles.toFixed(1)} mi</Text>
-        ) : null}
-      </View>
-      <Text style={{ color: c.accentText, fontSize: 15, fontWeight: "600" }}>{formatWhen(j.startsAt)}</Text>
-      <Text style={{ color: c.text, fontSize: 15 }}>{j.mosqueName}</Text>
-      <Text style={{ color: c.textSecondary, fontSize: 14 }}>
-        {j.address}, {j.postcode}
-      </Text>
-      {j.notes ? <Text style={{ color: c.textSecondary, fontSize: 14 }}>{j.notes}</Text> : null}
-      <View style={{ marginTop: 6 }}>
-        <Button title="Directions" variant="secondary" onPress={() => openDirections(j)} />
-      </View>
-    </Pressable>
+    <View style={{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, padding: 16, gap: 10 }}>
+      <Pressable
+        onPress={onPress}
+        disabled={!onPress}
+        accessibilityRole={onPress ? "link" : undefined}
+        style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.7 : 1 })}
+      >
+        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+          <Text style={{ color: c.text, fontSize: 18, fontWeight: "700", flexShrink: 1 }}>{j.name}</Text>
+          {distanceMiles !== undefined ? (
+            <Text style={{ color: c.textSecondary, fontSize: 14 }}>{distanceMiles.toFixed(1)} mi</Text>
+          ) : null}
+        </View>
+        <Text style={{ color: c.accentText, fontSize: 15, fontWeight: "600" }}>{formatWhen(j.startsAt)}</Text>
+        <Text style={{ color: c.text, fontSize: 15 }}>{j.mosqueName}</Text>
+        <Text style={{ color: c.textSecondary, fontSize: 14 }}>
+          {j.address}, {j.postcode}
+        </Text>
+        {j.notes ? <Text style={{ color: c.textSecondary, fontSize: 14 }}>{j.notes}</Text> : null}
+      </Pressable>
+      <Button title="Directions" variant="secondary" onPress={() => openDirections(j)} />
+    </View>
   );
 }
