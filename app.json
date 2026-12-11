@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Janazah Alerts",
+    "slug": "janazah-alerts-app",
+    "scheme": "janazahalerts",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": { "supportsTablet": true },
+    "android": {
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#FFFFFF" }
+    },
+    "web": { "favicon": "./assets/favicon.png", "output": "single" },
+    "plugins": ["expo-router"]
+  }
+}

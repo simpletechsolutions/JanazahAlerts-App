@@ -33,3 +33,15 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Expo
+expo-env.d.ts
+.metro-health-check*
+*.tsbuildinfo
+*.jks
+*.mobileprovision
+/ios
+/android
+npm-debug.*
+.DS_Store
+.firebase/
