@@ -1,116 +1,121 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { JanazahCard } from "@/components/JanazahCard";
-import { Body, Button, Loading, Message, Screen } from "@/components/ui";
+import { Button, Card, CardSkeleton, Empty, Message, Screen, SectionHeader } from "@/components/ui";
 import { useJanazahs } from "@/lib/data";
 import { distanceMiles } from "@/lib/geo";
 import { usePostcodePrompt } from "@/lib/postcodePrompt";
 import { useSession } from "@/lib/session";
-import { radius, useColors } from "@/lib/theme";
-import { dayLabel } from "@/lib/when";
-
-const TABS = [
-  { key: "near", label: "Near me" },
-  { key: "all", label: "All" },
-] as const;
+import { font, radius, space, useColors } from "@/lib/theme";
 
 export default function Home() {
   const c = useColors();
   const { home, homeLoading, isAdmin, mosque, authLoading } = useSession();
   const { janazahs, loading, error } = useJanazahs();
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("near");
 
   usePostcodePrompt();
 
   if (homeLoading) return null;
 
   const canPost = !authLoading && (isAdmin || mosque?.status === "approved");
-  const shown = janazahs
+  // Without a postcode there's no "near", so show the next ones anywhere.
+  const next = janazahs
     .map((j) => ({ j, miles: home ? distanceMiles(home, j) : undefined }))
-    // Without a postcode there's no "near", so show everything.
-    .filter((x) => !home || tab === "all" || x.miles! <= home.radiusMiles);
-  // `shown` is soonest first, so the Map keeps the days in order.
-  const days = new Map<string, typeof shown>();
-  for (const x of shown) {
-    const label = dayLabel(x.j.startsAt);
-    days.set(label, [...(days.get(label) ?? []), x]);
-  }
+    .filter((x) => !home || x.miles! <= home.radiusMiles)
+    .slice(0, 3);
+  const seeAll = () => router.navigate("/janazahs");
 
   return (
     <Screen>
-      {home ? (
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <Text style={{ color: c.textSecondary, fontSize: 15, flexShrink: 1 }}>
-            Near <Text style={{ color: c.text, fontWeight: "700" }}>{home.postcode}</Text> · within {home.radiusMiles} mi
-          </Text>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="Change postcode"
-            onPress={() => router.push("/postcode")}
-            style={{ minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center" }}
-          >
-            <Text style={{ color: c.accentText, fontSize: 15, fontWeight: "600" }}>Change</Text>
-          </Pressable>
-        </View>
-      ) : (
-        <Button title="Set your postcode" variant="secondary" onPress={() => router.push("/postcode")} />
-      )}
-
-      {canPost ? <Button title="Post a janazah" onPress={() => router.push("/post")} /> : null}
-
-      {home ? (
-        <View
-          accessibilityRole="tablist"
-          style={{ flexDirection: "row", backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, padding: 4 }}
-        >
-          {TABS.map(({ key, label }) => {
-            const selected = tab === key;
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole="tab"
-                aria-selected={selected}
-                onPress={() => setTab(key)}
-                style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: selected ? c.accent : "transparent" }}
-              >
-                <Text style={{ color: selected ? "#FFFFFF" : c.textSecondary, fontSize: 15, fontWeight: "700" }}>{label}</Text>
-              </Pressable>
-            );
+      <View style={{ backgroundColor: c.hero, borderRadius: 24, padding: 20, gap: space.sm, overflow: "hidden" }}>
+        <Image
+          source={require("../../../assets/backdrop.jpg")}
+          resizeMode="cover"
+          style={[StyleSheet.absoluteFill, { width: "100%", height: "100%", opacity: 0.18 }]}
+        />
+        <Text accessibilityRole="header" style={[font.display, { color: c.onHero }]}>
+          Assalamu alaikum
+        </Text>
+        <Text style={[font.body, { color: c.onHeroMuted }]}>Janazah prayers near you, so you can attend and make du'a.</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={home ? `Near ${home.postcode}, within ${home.radiusMiles} miles. Change postcode` : "Set your postcode"}
+          onPress={() => router.push("/postcode")}
+          style={({ pressed }) => ({
+            alignSelf: "flex-start",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: space.sm,
+            minHeight: 44,
+            marginTop: space.sm,
+            paddingHorizontal: space.lg,
+            borderRadius: radius.pill,
+            backgroundColor: "rgba(255,255,255,0.14)",
+            opacity: pressed ? 0.85 : 1,
           })}
-        </View>
-      ) : null}
+        >
+          <Ionicons name="location" size={18} color={c.onHero} />
+          <Text style={[font.small, { color: c.onHero, fontWeight: "700", flexShrink: 1 }]}>
+            {home ? (
+              <>
+                {home.postcode} · within {home.radiusMiles} mi · <Text style={{ textDecorationLine: "underline" }}>Change</Text>
+              </>
+            ) : (
+              "Set your postcode"
+            )}
+          </Text>
+        </Pressable>
+      </View>
+
+      {canPost ? <Button title="Post a janazah" icon="add" onPress={() => router.push("/post")} /> : null}
+
+      <SectionHeader title={home ? "Next near you" : "Coming up"} action="See all" onAction={seeAll} />
 
       {loading ? (
-        <Loading />
+        <>
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+        </>
       ) : error ? (
         <Message tone="error">Couldn't load janazahs. {error}</Message>
-      ) : shown.length === 0 ? (
-        <View style={{ gap: 12, paddingVertical: 24, alignItems: "center" }}>
-          <Body muted>
-            {home && tab === "near"
-              ? `No upcoming janazahs within ${home.radiusMiles} miles of ${home.postcode}.`
-              : "No upcoming janazahs yet."}
-          </Body>
-          {home && tab === "near" ? <Button title="See all" variant="secondary" onPress={() => setTab("all")} /> : null}
-        </View>
+      ) : next.length === 0 ? (
+        home ? (
+          <Empty
+            icon="calendar-outline"
+            title="No janazahs near you right now"
+            body={`Nothing coming up within ${home.radiusMiles} miles of ${home.postcode}.`}
+            action={{ title: "See all janazahs", onPress: () => router.navigate({ pathname: "/janazahs", params: { view: "all" } }) }}
+          />
+        ) : (
+          <Empty icon="calendar-outline" title="No upcoming janazahs yet" />
+        )
       ) : (
-        [...days].map(([label, items]) => (
-          <View key={label} style={{ gap: 12 }}>
-            <Text accessibilityRole="header" style={{ color: c.text, fontSize: 16, fontWeight: "700", marginTop: 4 }}>
-              {label}
-            </Text>
-            {items.map(({ j, miles }) => (
-              <JanazahCard
-                key={j.id}
-                janazah={j}
-                distanceMiles={miles}
-                onPress={() => router.push({ pathname: "/janazah/[id]", params: { id: j.id } })}
-              />
-            ))}
-          </View>
+        next.map(({ j, miles }) => (
+          <JanazahCard
+            key={j.id}
+            janazah={j}
+            distanceMiles={miles}
+            onPress={() => router.push({ pathname: "/janazah/[id]", params: { id: j.id } })}
+          />
         ))
       )}
+
+      {!authLoading && !canPost ? (
+        <Card style={{ gap: space.md }}>
+          <View style={{ flexDirection: "row", gap: space.md }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="business-outline" size={22} color={c.onAccentSoft} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[font.heading, { color: c.text }]}>Are you a mosque?</Text>
+              <Text style={[font.small, { color: c.textSecondary }]}>Post janazahs so your community hears in time.</Text>
+            </View>
+          </View>
+          <Button title="Mosque sign in" variant="secondary" onPress={() => router.push("/sign-in")} />
+        </Card>
+      ) : null}
     </Screen>
   );
 }
