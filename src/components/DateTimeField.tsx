@@ -1,7 +1,8 @@
+import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Platform, Pressable, Text, useColorScheme, View } from "react-native";
-import { radius, useColors } from "@/lib/theme";
+import { font, radius, useColors } from "@/lib/theme";
 import { formatWhen } from "./JanazahCard";
 
 type Props = { label: string; value: Date; onChange: (d: Date) => void; error?: string };
@@ -30,7 +31,7 @@ export function DateTimeField({ label, value, onChange, error }: Props) {
 
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ color: c.text, fontSize: 14, fontWeight: "600" }}>{label}</Text>
+      <Text style={[font.small, { color: c.text, fontWeight: "600" }]}>{label}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${formatWhen(value)}`}
@@ -41,7 +42,7 @@ export function DateTimeField({ label, value, onChange, error }: Props) {
           borderColor: error ? c.danger : c.borderStrong,
           borderRadius: radius.input,
           paddingHorizontal: 14,
-          minHeight: 48,
+          minHeight: 52,
           justifyContent: "center",
         }}
       >
@@ -57,7 +58,12 @@ export function DateTimeField({ label, value, onChange, error }: Props) {
           onValueChange={(_, d) => onChange(d)}
         />
       ) : null}
-      {error ? <Text style={{ color: c.danger, fontSize: 13 }}>{error}</Text> : null}
+      {error ? (
+        <View style={{ flexDirection: "row", gap: 6 }}>
+          <Ionicons name="alert-circle" size={16} color={c.danger} style={{ marginTop: 2 }} />
+          <Text style={[font.small, { color: c.danger, flex: 1 }]}>{error}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }

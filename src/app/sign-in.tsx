@@ -4,10 +4,10 @@ import { FirebaseError } from "firebase/app";
 import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Body, Button, Card, Field, Loading, Message, Screen } from "@/components/ui";
+import { Button, Card, Field, Loading, Logo, Message, Screen, Segmented, Title } from "@/components/ui";
 import { auth } from "@/lib/firebase";
 import { homeRouteFor, useSession } from "@/lib/session";
-import { radius, useColors } from "@/lib/theme";
+import { font, space, useColors } from "@/lib/theme";
 
 const MODES = [
   { key: "signIn", label: "Sign in" },
@@ -95,31 +95,23 @@ export default function SignInScreen() {
 
   return (
     <Screen>
-      <Body muted>For mosques posting janazahs. You don&apos;t need an account to see janazahs.</Body>
-
-      <View
-        style={{ flexDirection: "row", backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.pill, padding: 4 }}
-      >
-        {MODES.map(({ key, label }) => {
-          const selected = mode === key;
-          return (
-            <Pressable
-              key={key}
-              accessibilityRole="button"
-              aria-pressed={selected}
-              accessibilityState={{ selected }}
-              onPress={() => {
-                setMode(key);
-                setConfirm("");
-                setMessage(null);
-              }}
-              style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: selected ? c.accent : "transparent" }}
-            >
-              <Text style={{ color: selected ? "#FFFFFF" : c.text, fontSize: 15, fontWeight: "700" }}>{label}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={{ alignItems: "center", gap: space.sm, paddingVertical: space.sm }}>
+        <Logo size={64} />
+        <Title>Mosque sign in</Title>
+        <Text style={[font.body, { color: c.textSecondary, textAlign: "center" }]}>
+          For mosques posting janazahs. You don&apos;t need an account to see janazahs.
+        </Text>
       </View>
+
+      <Segmented
+        options={MODES}
+        value={mode}
+        onChange={(key) => {
+          setMode(key);
+          setConfirm("");
+          setMessage(null);
+        }}
+      />
 
       <Card style={{ gap: 12 }}>
         <Field
@@ -148,11 +140,7 @@ export default function SignInScreen() {
         {message ? <Message tone={message.tone}>{message.text}</Message> : null}
         <Button title={creating ? "Create account" : "Sign in"} onPress={submit} loading={busy} />
 
-        {creating ? null : (
-          <Pressable accessibilityRole="button" onPress={resetPassword} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: c.accentText, fontSize: 14, fontWeight: "600" }}>Forgot password?</Text>
-          </Pressable>
-        )}
+        {creating ? null : <Button title="Forgot password?" variant="ghost" onPress={resetPassword} />}
       </Card>
     </Screen>
   );

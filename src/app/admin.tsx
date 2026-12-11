@@ -1,10 +1,11 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router } from "expo-router";
-import { useState } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
-import { Body, Button, Card, Loading, Message, Screen } from "@/components/ui";
+import { Body, Button, Card, Empty, Loading, Message, Screen, Segmented } from "@/components/ui";
 import { setMosqueStatus, useMosques } from "@/lib/data";
 import { useSession } from "@/lib/session";
-import { radius, useColors } from "@/lib/theme";
+import { font, space, useColors } from "@/lib/theme";
 import type { Mosque, MosqueStatus } from "@/lib/types";
 
 export default function AdminScreen() {
@@ -29,7 +30,6 @@ const TABS: { status: MosqueStatus; label: string }[] = [
 
 /** Separate component so the admin-only query never runs for anyone else. */
 function Requests() {
-  const c = useColors();
   const { mosques, loading, error } = useMosques();
   const [tab, setTab] = useState<MosqueStatus>("pending");
   const count = (status: MosqueStatus) => mosques.filter((m) => m.status === status).length;
@@ -37,25 +37,14 @@ function Requests() {
   return (
     <Screen>
       <Button title="Post a janazah" onPress={() => router.push("/post")} />
-      <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 4, padding: 4, backgroundColor: c.surface, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border }}>
-        {TABS.map((t) => {
-          const selected = t.status === tab;
-          return (
-            <Pressable
-              key={t.status}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              aria-selected={selected}
-              onPress={() => setTab(t.status)}
-              style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: selected ? c.accentSoft : "transparent" }}
-            >
-              <Text style={{ color: selected ? c.onAccentSoft : c.textSecondary, fontSize: 14, fontWeight: "700" }}>
-                {t.status === "pending" && !loading && !error ? `${t.label} (${count("pending")})` : t.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segmented
+        options={TABS.map((t) => ({
+          key: t.status,
+          label: t.status === "pending" && !loading && !error ? `${t.label} (${count("pending")})` : t.label,
+        }))}
+        value={tab}
+        onChange={setTab}
+      />
 
       {loading ? (
         <Loading />
@@ -63,7 +52,7 @@ function Requests() {
         <Message tone="error">{error}</Message>
       ) : (
         <>
-          {count(tab) === 0 ? <Body muted>No {tab} requests.</Body> : null}
+          {count(tab) === 0 ? <Empty icon="checkmark-done-outline" title={`No ${tab} requests`} /> : null}
           {/* Every card stays mounted: Firestore moves it to another tab before the server replies,
               and its spinner or error has to survive that (and the move back if the write is refused). */}
           {mosques.map((m) => (
@@ -99,41 +88,61 @@ function RequestCard({ mosque: m, hidden }: { mosque: Mosque; hidden: boolean })
   };
   // Reject and Revoke both set "rejected", and need a second press.
   const dangerButton = (title: string, confirmTitle: string) => (
-    <Button
-      title={confirming ? confirmTitle : title}
-      variant="danger"
-      loading={saving === "rejected"}
-      disabled={saving !== null}
-      onPress={() => (confirming ? save("rejected") : setConfirming(true))}
-    />
+    <View style={{ flex: 1 }}>
+      <Button
+        title={confirming ? confirmTitle : title}
+        variant="danger"
+        loading={saving === "rejected"}
+        disabled={saving !== null}
+        onPress={() => (confirming ? save("rejected") : setConfirming(true))}
+      />
+    </View>
   );
 
   return (
     <Card>
-      <Text style={{ color: c.text, fontSize: 18, fontWeight: "700" }}>{m.name}</Text>
-      <Body>
-        {m.address}, {m.postcode}
-      </Body>
+      <Text style={[font.heading, { color: c.text }]}>{m.name}</Text>
       <View>
+        <InfoRow icon="location-outline">
+          <Body>
+            {m.address}, {m.postcode}
+          </Body>
+        </InfoRow>
         <Pressable
           accessibilityRole="link"
           onPress={() => Linking.openURL(`tel:${m.phone.replace(/\s/g, "")}`).catch(() => setError("Couldn't open the phone app."))}
-          style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+          style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
         >
-          <Text style={{ color: c.accentText, fontSize: 15, fontWeight: "600" }}>{m.phone}</Text>
+          <InfoRow icon="call-outline">
+            <Text style={[font.bodyStrong, { color: c.accentText }]}>{m.phone}</Text>
+          </InfoRow>
         </Pressable>
-        <Body>{m.email}</Body>
+        <InfoRow icon="mail-outline">
+          <Body>{m.email}</Body>
+        </InfoRow>
       </View>
-      <Body muted>Requested {requestedWhen(m.createdAt)}</Body>
+      <Text style={[font.small, { color: c.textSecondary }]}>Requested {requestedWhen(m.createdAt)}</Text>
       {error ? <Message tone="error">{error}</Message> : null}
-      <View style={{ gap: 8, marginTop: 4 }}>
+      <View style={{ flexDirection: "row", gap: space.sm, marginTop: space.xs }}>
         {m.status !== "approved" ? (
-          <Button title="Approve" loading={saving === "approved"} disabled={saving !== null} onPress={() => save("approved")} />
+          <View style={{ flex: 1 }}>
+            <Button title="Approve" loading={saving === "approved"} disabled={saving !== null} onPress={() => save("approved")} />
+          </View>
         ) : null}
-        {m.status === "pending" ? dangerButton("Reject", "Tap again to reject") : null}
+        {m.status === "pending" ? dangerButton("Reject", "Tap again") : null}
         {m.status === "approved" ? dangerButton("Revoke", "Tap again to revoke") : null}
       </View>
     </Card>
+  );
+}
+
+function InfoRow({ icon, children }: { icon: ComponentProps<typeof Ionicons>["name"]; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 44 }}>
+      <Ionicons name={icon} size={20} color={c.textSecondary} />
+      <View style={{ flex: 1 }}>{children}</View>
+    </View>
   );
 }
 

@@ -1,10 +1,11 @@
 import { Redirect, router } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { formatWhen } from "@/components/JanazahCard";
-import { Body, Button, Card, Field, Loading, Message, Screen, Title } from "@/components/ui";
+import { Body, Button, Card, Empty, Field, Loading, Message, Screen, Title } from "@/components/ui";
 import { requestAccess } from "@/lib/data";
 import { homeRouteFor, useSession } from "@/lib/session";
+import { font, space, useColors } from "@/lib/theme";
 import type { Mosque } from "@/lib/types";
 
 export default function RequestScreen() {
@@ -34,9 +35,8 @@ export default function RequestScreen() {
         </>
       ) : (
         <>
-          <Title>Your request is being reviewed.</Title>
+          <Empty icon="time-outline" title="Your request is being reviewed" body="This page updates automatically once you're approved." />
           <Details mosque={mosque} />
-          <Body muted>This page updates automatically once you're approved.</Body>
         </>
       )}
       <Body muted>Signed in as {user.email}</Body>
@@ -46,6 +46,7 @@ export default function RequestScreen() {
 }
 
 function RequestForm() {
+  const c = useColors();
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [postcode, setPostcode] = useState("");
@@ -79,12 +80,14 @@ function RequestForm() {
 
   const shown: Partial<typeof errors> = tried ? errors : {};
   const enter = { returnKeyType: "done", onSubmitEditing: submit } as const;
+  const groupLabel = [font.label, { color: c.textSecondary }];
 
   return (
     <>
       <Title>Request access to post</Title>
       <Body muted>Tell us about your mosque. An admin checks every request before you can post.</Body>
       <Card style={{ gap: 14 }}>
+        <Text accessibilityRole="header" style={groupLabel}>Your mosque</Text>
         <Field
           label="Mosque name"
           value={name}
@@ -119,6 +122,7 @@ function RequestForm() {
           textContentType="postalCode"
           {...enter}
         />
+        <Text accessibilityRole="header" style={[groupLabel, { marginTop: space.sm }]}>Contact</Text>
         <Field
           label="Phone"
           value={phone}
@@ -139,6 +143,7 @@ function RequestForm() {
 
 /** What the mosque submitted. */
 function Details({ mosque: m }: { mosque: Mosque }) {
+  const c = useColors();
   const rows = [
     ["Mosque name", m.name],
     ["Address", m.address],
@@ -148,10 +153,10 @@ function Details({ mosque: m }: { mosque: Mosque }) {
     ["Sent", formatWhen(m.createdAt)],
   ];
   return (
-    <Card style={{ gap: 12 }}>
-      {rows.map(([label, value]) => (
-        <View key={label}>
-          <Body muted>{label}</Body>
+    <Card style={{ gap: 0, paddingVertical: space.xs }}>
+      {rows.map(([label, value], i) => (
+        <View key={label} style={{ paddingVertical: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
+          <Text style={[font.small, { color: c.textSecondary }]}>{label}</Text>
           <Body>{value}</Body>
         </View>
       ))}

@@ -1,11 +1,13 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Link, Redirect, router } from "expo-router";
 import { useState } from "react";
+import { Pressable, Text } from "react-native";
 import { DateTimeField } from "@/components/DateTimeField";
 import { JanazahCard } from "@/components/JanazahCard";
-import { Body, Button, Card, Field, Loading, Message, Screen, Title } from "@/components/ui";
+import { Body, Button, Card, Field, Loading, Message, Screen, SectionHeader } from "@/components/ui";
 import { postJanazah, useJanazahs } from "@/lib/data";
 import { useSession } from "@/lib/session";
-import { useColors } from "@/lib/theme";
+import { font, space, useColors } from "@/lib/theme";
 import type { Mosque } from "@/lib/types";
 
 const HALF_HOUR = 30 * 60 * 1000;
@@ -32,9 +34,17 @@ export default function PostScreen() {
   return (
     <Screen>
       {isAdmin ? (
-        <Link href="/admin" style={{ color: c.accentText, fontSize: 16, fontWeight: "600", paddingVertical: 12, alignSelf: "flex-start" }}>
-          Requests →
-        </Link>
+        <Card style={{ padding: 0 }}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push("/admin")}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingHorizontal: space.lg, opacity: pressed ? 0.85 : 1 })}
+          >
+            <Ionicons name="people-outline" size={22} color={c.accentText} />
+            <Text style={[font.bodyStrong, { color: c.text, flex: 1 }]}>Requests</Text>
+            <Ionicons name="chevron-forward" size={20} color={c.textSecondary} />
+          </Pressable>
+        </Card>
       ) : null}
       <PostForm key={user.uid} mosque={mosque} />
       <MyPosts uid={user.uid} />
@@ -85,9 +95,12 @@ function PostForm({ mosque }: { mosque: Mosque | null }) {
 
   const shown: Partial<typeof errors> = tried ? errors : {};
   const enter = { returnKeyType: "done", onSubmitEditing: submit } as const;
+  const groupLabel = [font.label, { color: c.textSecondary }];
+  const nextGroup = [groupLabel, { marginTop: space.sm }];
 
   return (
     <Card style={{ gap: 14 }}>
+      <Text accessibilityRole="header" style={groupLabel}>Who</Text>
       <Field
         label="Name of the deceased"
         value={name}
@@ -98,6 +111,7 @@ function PostForm({ mosque }: { mosque: Mosque | null }) {
         autoComplete="off"
         {...enter}
       />
+      <Text accessibilityRole="header" style={nextGroup}>Where</Text>
       <Field
         label="Mosque name"
         value={mosqueName}
@@ -132,6 +146,7 @@ function PostForm({ mosque }: { mosque: Mosque | null }) {
         textContentType="postalCode"
         {...enter}
       />
+      <Text accessibilityRole="header" style={nextGroup}>When</Text>
       <DateTimeField label="Date and time" value={startsAt} onChange={setStartsAt} error={shown.startsAt} />
       <Field
         label="Notes (optional)"
@@ -164,7 +179,7 @@ function MyPosts({ uid }: { uid: string }) {
   const mine = janazahs.filter((j) => j.postedBy === uid);
   return (
     <>
-      <Title>Your upcoming posts</Title>
+      <SectionHeader title="Your upcoming posts" />
       {loading ? (
         <Loading />
       ) : error ? (
