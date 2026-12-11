@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
+    function isApproved() {
+      return signedIn() && get(/databases/$(db)/documents/mosques/$(request.auth.uid)).data.status == "approved";
+    }
+
+    // Anyone can read janazahs; only approved mosques and admins can post, and only as themselves.
+    match /janazahs/{id} {
+      allow read: if true;
+      allow create: if (isApproved() || isAdmin()) && request.resource.data.postedBy == request.auth.uid;
+      allow update, delete: if isAdmin() || (signedIn() && resource.data.postedBy == request.auth.uid);
+    }
+
+    // A mosque's access request, keyed by its user id. Only admins can change the status.
+    match /mosques/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.status == "pending";
+      allow update: if isAdmin();
+    }
+
+    // Admin list is managed by hand in the console.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+    }
+  }
+}
