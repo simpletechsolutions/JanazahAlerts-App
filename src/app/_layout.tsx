@@ -1,11 +1,12 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { SessionProvider } from "@/lib/session";
 import { useColors } from "@/lib/theme";
 
 export default function RootLayout() {
   const c = useColors();
   return (
-    <>
+    <SessionProvider>
       <StatusBar style="auto" />
       <Stack
         screenOptions={{
@@ -24,6 +25,6 @@ export default function RootLayout() {
         <Stack.Screen name="post" options={{ title: "Post a janazah" }} />
         <Stack.Screen name="admin" options={{ title: "Requests" }} />
       </Stack>
-    </>
+    </SessionProvider>
   );
 }

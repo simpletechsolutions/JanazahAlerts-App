@@ -6,18 +6,32 @@ service cloud.firestore {
     function isApproved() {
       return signedIn() && get(/databases/$(db)/documents/mosques/$(request.auth.uid)).data.status == "approved";
     }
+    function text(v, max) { return v is string && v.size() <= max; }
 
     // Anyone can read janazahs; only approved mosques and admins can post, and only as themselves.
     match /janazahs/{id} {
       allow read: if true;
-      allow create: if (isApproved() || isAdmin()) && request.resource.data.postedBy == request.auth.uid;
+      allow create: if (isApproved() || isAdmin())
+        && request.resource.data.postedBy == request.auth.uid
+        && text(request.resource.data.name, 100) && request.resource.data.name.size() > 0
+        && text(request.resource.data.mosqueName, 100)
+        && text(request.resource.data.address, 200)
+        && text(request.resource.data.postcode, 10)
+        && text(request.resource.data.notes, 300)
+        && request.resource.data.lat is number && request.resource.data.lng is number
+        && request.resource.data.startsAt is timestamp;
       allow update, delete: if isAdmin() || (signedIn() && resource.data.postedBy == request.auth.uid);
     }
 
     // A mosque's access request, keyed by its user id. Only admins can change the status.
     match /mosques/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
-      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.status == "pending";
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.status == "pending"
+        && text(request.resource.data.name, 100) && request.resource.data.name.size() > 0
+        && text(request.resource.data.address, 200)
+        && text(request.resource.data.postcode, 10)
+        && text(request.resource.data.phone, 30);
       allow update: if isAdmin();
     }
 
