@@ -1,7 +1,9 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Linking, Platform, Pressable, Text, View } from "react-native";
 import type { Janazah } from "@/lib/types";
-import { radius, useColors } from "@/lib/theme";
-import { Button } from "./ui";
+import { font, radius, space, useColors } from "@/lib/theme";
+import { shortDayLabel } from "@/lib/when";
+import { Card } from "./ui";
 
 /** "Fri 11 Dec, 1:30 pm" */
 export const formatWhen = (d: Date) =>
@@ -19,32 +21,63 @@ export function openDirections(j: Pick<Janazah, "lat" | "lng">) {
 
 type Props = { janazah: Janazah; distanceMiles?: number; onPress?: () => void };
 
-/** One janazah: name, mosque, when, where, distance and a Directions button. */
+/** One janazah: a time tile, who and where, then postcode, distance and a Directions button. */
 export function JanazahCard({ janazah: j, distanceMiles, onPress }: Props) {
   const c = useColors();
+  const miles = distanceMiles?.toFixed(1);
+  const tile = { color: c.onAccentSoft, fontSize: 12, lineHeight: 16 } as const;
+  const hour = j.startsAt.getHours();
   // Directions sits outside the Pressable: a button inside a button is invalid HTML on web.
   return (
-    <View style={{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, padding: 16, gap: 10 }}>
+    <Card style={{ gap: space.md }}>
       <Pressable
         onPress={onPress}
         disabled={!onPress}
         accessibilityRole={onPress ? "link" : undefined}
-        style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.7 : 1 })}
+        accessibilityLabel={[j.name, formatWhen(j.startsAt), j.mosqueName, miles && `${miles} miles away`].filter(Boolean).join(", ")}
+        style={({ pressed }) => ({ flexDirection: "row", gap: space.md, opacity: pressed ? 0.85 : 1 })}
       >
-        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-          <Text style={{ color: c.text, fontSize: 18, fontWeight: "700", flexShrink: 1 }}>{j.name}</Text>
-          {distanceMiles !== undefined ? (
-            <Text style={{ color: c.textSecondary, fontSize: 14 }}>{distanceMiles.toFixed(1)} mi</Text>
+        <View style={{ width: 68, alignSelf: "flex-start", alignItems: "center", backgroundColor: c.accentSoft, borderRadius: radius.input, padding: space.sm }}>
+          <Text style={{ color: c.onAccentSoft, fontSize: 18, lineHeight: 24, fontWeight: "700" }}>
+            {hour % 12 || 12}:{String(j.startsAt.getMinutes()).padStart(2, "0")}
+          </Text>
+          <Text style={[tile, { fontWeight: "700" }]}>{hour < 12 ? "AM" : "PM"}</Text>
+          <Text style={[tile, { fontWeight: "600", marginTop: space.xs }]}>{shortDayLabel(j.startsAt)}</Text>
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[font.heading, { color: c.text }]}>{j.name}</Text>
+          <Text style={[font.small, { color: c.text }]}>{j.mosqueName}</Text>
+          {j.notes ? (
+            <Text numberOfLines={2} style={[font.small, { color: c.textSecondary }]}>
+              {j.notes}
+            </Text>
           ) : null}
         </View>
-        <Text style={{ color: c.accentText, fontSize: 15, fontWeight: "600" }}>{formatWhen(j.startsAt)}</Text>
-        <Text style={{ color: c.text, fontSize: 15 }}>{j.mosqueName}</Text>
-        <Text style={{ color: c.textSecondary, fontSize: 14 }}>
-          {j.address}, {j.postcode}
-        </Text>
-        {j.notes ? <Text style={{ color: c.textSecondary, fontSize: 14 }}>{j.notes}</Text> : null}
       </Pressable>
-      <Button title="Directions" variant="secondary" onPress={() => openDirections(j)} />
-    </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, borderTopWidth: 1, borderTopColor: c.border, paddingTop: space.md }}>
+        <Ionicons name="location-outline" size={18} color={c.textSecondary} />
+        <Text style={[font.small, { color: c.textSecondary, flex: 1 }]}>
+          {j.postcode}
+          {miles ? ` · ${miles} mi` : ""}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => openDirections(j)}
+          style={({ pressed }) => ({
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            height: 44,
+            paddingHorizontal: space.lg,
+            borderRadius: radius.pill,
+            backgroundColor: c.accentSoft,
+            opacity: pressed ? 0.85 : 1,
+          })}
+        >
+          <Ionicons name="navigate-outline" size={18} color={c.onAccentSoft} />
+          <Text style={{ color: c.onAccentSoft, fontSize: 14, fontWeight: "700" }}>Directions</Text>
+        </Pressable>
+      </View>
+    </Card>
   );
 }

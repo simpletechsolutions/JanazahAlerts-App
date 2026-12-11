@@ -4,6 +4,8 @@ import { StatusBar } from "expo-status-bar";
 import { SessionProvider } from "@/lib/session";
 import { useColors } from "@/lib/theme";
 
+export const unstable_settings = { anchor: "(tabs)" }; // keeps the tabs behind a deep-linked screen or pop-up
+
 export default function RootLayout() {
   const c = useColors();
   const base = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
@@ -18,14 +20,24 @@ export default function RootLayout() {
       <StatusBar style="auto" />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: c.surface },
+          headerStyle: { backgroundColor: c.background },
+          headerShadowVisible: false,
           headerTintColor: c.text,
-          headerTitleStyle: { fontWeight: "700" },
+          headerTitleStyle: { fontSize: 20, fontWeight: "700" },
           contentStyle: { backgroundColor: c.background },
         }}
       >
-        <Stack.Screen name="index" options={{ title: "Janazah Alerts" }} />
-        <Stack.Screen name="postcode" options={{ title: "Your postcode" }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Home" }} />
+        <Stack.Screen
+          name="postcode"
+          options={{
+            title: "Your postcode",
+            presentation: "transparentModal",
+            animation: "fade",
+            headerShown: false,
+            contentStyle: { backgroundColor: "transparent" },
+          }}
+        />
         <Stack.Screen name="janazah/[id]" options={{ title: "Janazah" }} />
         <Stack.Screen name="settings" options={{ title: "Settings" }} />
         <Stack.Screen name="sign-in" options={{ title: "Mosque sign in" }} />
