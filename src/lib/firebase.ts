@@ -35,3 +35,10 @@ if (usingEmulator) {
   firebaseAuth.connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
   connectFirestoreEmulator(db, host, 8080);
 }
+
+// Emulator + web only: lets browser tests sign in from the console, e.g. `await __devSignIn("admin@test.local")`.
+if (usingEmulator && Platform.OS === "web") {
+  (window as unknown as Record<string, unknown>).__devSignIn = (email: string, password = "password123") =>
+    firebaseAuth.signInWithEmailAndPassword(auth, email, password);
+  (window as unknown as Record<string, unknown>).__devSignOut = () => firebaseAuth.signOut(auth);
+}
