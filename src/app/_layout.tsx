@@ -1,6 +1,8 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import { SessionProvider } from "@/lib/session";
 import { useColors } from "@/lib/theme";
 
@@ -9,6 +11,8 @@ export const unstable_settings = { anchor: "(tabs)" }; // keeps the tabs behind 
 export default function RootLayout() {
   const c = useColors();
   const base = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
+  // The native root view (body on web) shows through during back transitions; it's white unless set.
+  useEffect(() => { SystemUI.setBackgroundColorAsync(c.background); }, [c.background]);
   // The navigator paints its own background behind screen transitions; without this it's white.
   const navTheme = {
     ...base,
