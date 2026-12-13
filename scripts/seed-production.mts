@@ -7,6 +7,7 @@
 // Every name, mosque and address here is invented. Postcodes are real so "Near me" and Directions work.
 import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fromUkInput, toUkInput } from "../src/lib/when.ts";
 
@@ -47,8 +48,8 @@ async function account(email: string, password?: string): Promise<string> {
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const value = (v: unknown) =>
   v instanceof Date ? { timestampValue: v.toISOString() } : typeof v === "number" ? { doubleValue: v } : { stringValue: String(v) };
-const put = (path: string, data: Record<string, unknown>) =>
-  call(`${FS}/${path}`, { fields: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, value(v)])) }, "PATCH");
+const fields = (data: Record<string, unknown>) => Object.fromEntries(Object.entries(data).map(([k, v]) => [k, value(v)]));
+const put = (path: string, data: Record<string, unknown>) => call(`${FS}/${path}`, { fields: fields(data) }, "PATCH");
 
 async function geocode(postcode: string) {
   const res = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`);
@@ -67,7 +68,7 @@ const MOSQUES = [
   { key: "furqan", name: "Furqan Education Trust (demo)", address: "41 Orchard Way, Leicester", postcode: "LE5 1QL", phone: "0116 496 0106", status: "pending" },
 ] as const;
 
-// [mosque, deceased, days from today, UK time, notes]. Most sit near E1 so a judge can try "Near me" with E1.
+// [mosque, deceased, days from today, UK time, notes]. The near-term ones, in a few cities.
 const JANAZAHS: [string, string, number, string, string][] = [
   ["noor", "Abdul Karim Rahman", 0, "13:00", "After Zuhr. Burial to follow."],
   ["rahma", "Halima Begum", 0, "14:15", "After Asr."],
@@ -121,4 +122,39 @@ for (const [i, [key, name, days, time, notes]] of JANAZAHS.entries()) {
   });
   console.log(`janazah ${toUkInput(startsAt)} ${m.place.postcode} ${name}`);
 }
+// One more janazah at each place in scripts/demo-places.json (built by build-demo-places.mts), so any UK
+// postcode has one within 10 miles. Dated 3 to 8 weeks out so the coverage outlasts judging.
+const PLACES: { postcode: string; town: string; lat: number; lng: number }[] = JSON.parse(readFileSync(new URL("./demo-places.json", import.meta.url), "utf8"));
+const FIRST = ["Abdullah", "Aisha", "Omar", "Sumaya", "Khalid", "Nadia", "Imran", "Hafsa", "Rashid", "Layla", "Usman", "Samira", "Adam", "Rabia", "Faisal", "Huda", "Zakir", "Salma", "Hassan", "Asma", "Jamal", "Nusrat", "Kamal", "Shazia"];
+const LAST = ["Ahmed", "Begum", "Hussain", "Khan", "Ali", "Rahman", "Patel", "Malik", "Shah", "Iqbal", "Choudhury", "Mirza", "Aziz", "Hassan", "Bashir", "Karim", "Sheikh", "Mohammed", "Siddiqui", "Osman", "Farah", "Yusuf", "Haque"];
+const KIND = ["Masjid", "Islamic Centre", "Jamia Masjid", "Community Mosque"];
+const STREET = ["Station Road", "High Street", "Church Lane", "Mill Road", "Park Avenue", "Victoria Street", "Market Place", "Queen Street"];
+const TIMES = ["12:30", "13:00", "14:15", "15:00"];
+const approved = MOSQUES.filter((m) => m.status === "approved").map((m) => mosques[m.key].uid);
+const DOCS = `projects/${PROJECT}/databases/(default)/documents/janazahs`;
+const writes = PLACES.map((p, i) => ({
+  update: {
+    name: `${DOCS}/uk-${String(i + 1).padStart(3, "0")}`,
+    fields: fields({
+      name: `${FIRST[i % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`,
+      mosqueName: `${p.town} ${KIND[i % KIND.length]} (demo)`,
+      address: `${(i % 90) + 1} ${STREET[i % STREET.length]}, ${p.town}`,
+      notes: i % 3 ? "After Zuhr." : "",
+      postcode: p.postcode, lat: p.lat, lng: p.lng,
+      startsAt: ukTime(21 + (i % 36), TIMES[i % TIMES.length]),
+      postedBy: approved[i % approved.length],
+      createdAt: new Date(),
+    }),
+  },
+}));
+// Remove uk-* docs left over from a longer earlier place list.
+const keep = new Set(writes.map((w) => w.update.name));
+let pageToken = "";
+do {
+  const page = await call(`${FS}/janazahs?pageSize=300&mask.fieldPaths=postcode&pageToken=${pageToken}`, undefined, "GET");
+  for (const d of page.documents ?? []) if (/\/uk-\d+$/.test(d.name) && !keep.has(d.name)) writes.push({ delete: d.name } as never);
+  pageToken = page.nextPageToken ?? "";
+} while (pageToken);
+for (let i = 0; i < writes.length; i += 500) await call(`${FS}:commit`, { writes: writes.slice(i, i + 500) });
+console.log(`${PLACES.length} UK-wide janazahs written, ${writes.length - PLACES.length} stale removed`);
 console.log("done");

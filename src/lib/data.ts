@@ -13,7 +13,7 @@ import {
   where,
   type DocumentData,
 } from "firebase/firestore";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { auth, db } from "./firebase";
 import { lookupPostcode } from "./geo";
 import type { Janazah, Mosque, MosqueStatus } from "./types";
@@ -30,27 +30,40 @@ function currentUid(): string {
   return uid;
 }
 
-/** Live list of upcoming janazahs (started under an hour ago, or later), soonest first. */
-export function useJanazahs() {
-  const [janazahs, setJanazahs] = useState<Janazah[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
+// One shared listener for every screen that lists janazahs, so a page load reads each doc once, not once per screen.
+const empty = { janazahs: [] as Janazah[], loading: true, error: null as string | null };
+let shared = empty;
+const listeners = new Set<() => void>();
+let stop: (() => void) | null = null;
+const publish = (next: typeof shared) => {
+  shared = next;
+  listeners.forEach((l) => l());
+};
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (!stop) {
     const since = Timestamp.fromMillis(Date.now() - 60 * 60 * 1000);
     const q = query(collection(db, "janazahs"), where("startsAt", ">=", since), orderBy("startsAt"));
-    return onSnapshot(
+    stop = onSnapshot(
       q,
-      (snap) => {
-        setJanazahs(snap.docs.map((d) => toJanazah(d.id, d.data())));
-        setLoading(false);
-      },
-      (e) => {
-        setError(e.message);
-        setLoading(false);
-      },
+      (snap) => publish({ janazahs: snap.docs.map((d) => toJanazah(d.id, d.data())), loading: false, error: null }),
+      (e) => publish({ ...shared, loading: false, error: e.message }),
     );
-  }, []);
-  return { janazahs, loading, error };
+  }
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) {
+      stop?.();
+      stop = null;
+      shared = empty;
+    }
+  };
+}
+const snapshot = () => shared;
+
+/** Live list of upcoming janazahs (started under an hour ago, or later), soonest first. */
+export function useJanazahs() {
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
 /** One janazah, live. `janazah` is null when it doesn't exist (or was deleted). */

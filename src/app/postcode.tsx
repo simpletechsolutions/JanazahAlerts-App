@@ -158,7 +158,7 @@ function PostcodeForm() {
       />
       <Button title="Show janazahs" onPress={save} loading={saving} />
       <Text style={[font.small, { color: c.textSecondary, textAlign: "center" }]}>
-        Just trying it out? The demo janazahs are around{" "}
+        Just trying it out? Any UK postcode has demo janazahs nearby, or try{" "}
         <Text accessibilityRole="button" onPress={() => setValue("E1")} style={{ color: c.accentText, fontWeight: "600" }}>
           E1 (East London)
         </Text>

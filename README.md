@@ -18,7 +18,7 @@ It is UK only: postcodes are UK postcodes and every time is shown and entered in
 
 Everything works in a browser, on a phone or a laptop. All demo data is invented and marked "(demo)".
 
-1. **As the public:** open the [live app](https://janazah-alerts-hackathon.web.app). When asked for a postcode, tap **E1 (East London)** (or type any UK postcode, or just its first half). Home shows the next janazahs near you; the **Janazahs** tab lists them all, with **Near me / All** and search by name, mosque, town or postcode (try "Manchester"). Open one for the full details, **Directions** and **Share**.
+1. **As the public:** open the [live app](https://janazah-alerts-hackathon.web.app). When asked for a postcode, type any UK postcode, or just its first half (or tap **E1 (East London)**). The demo data covers the whole UK, so every postcode has a janazah within 10 miles. Home shows the next janazahs near you; the **Janazahs** tab lists them all, with **Near me / All** and search by name, mosque, town or postcode (try "Manchester"). Open one for the full details, **Directions** and **Share**.
 2. **As an admin:** tap **Mosque sign in** (on Home, or Settings ⚙), then **Fill in the judge login**, then **Sign in**:
 
    | Email | Password |
@@ -54,7 +54,7 @@ npm run web                   # or: npx expo start, then scan the QR code with E
 
 Checks: `npx tsc --noEmit`, `npm run lint`, `npm run check` (UK time conversion).
 
-Deploy and demo data (project owner): `npm run deploy` builds and deploys the web app; `npm run seed:prod` resets the judge account, demo mosques and demo janazahs with fresh upcoming times (re-run it if judges have cleared things out, or once the demo dates have passed).
+Deploy and demo data (project owner): `npm run deploy` builds and deploys the web app; `npm run seed:prod` resets the judge account, demo mosques and demo janazahs with fresh upcoming times (re-run it if judges have cleared things out, or once the demo dates have passed). The UK-wide places come from `scripts/demo-places.json`, built by `node scripts/build-demo-places.mts` from postcodes.io.
 
 ## Tools used
 
