@@ -37,7 +37,7 @@ export default function Home() {
         <Text accessibilityRole="header" style={[font.display, { color: c.onHero }]}>
           Assalamu alaikum
         </Text>
-        <Text style={[font.body, { color: c.onHeroMuted }]}>Janazah prayers near you, so you can attend and make du'a.</Text>
+        <Text style={[font.body, { color: c.onHeroMuted }]}>Janazah prayers near you, so you can attend and make du&apos;a.</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={home ? `Near ${home.postcode}, within ${home.radiusMiles} miles. Change postcode` : "Set your postcode"}
@@ -79,7 +79,7 @@ export default function Home() {
           <CardSkeleton />
         </>
       ) : error ? (
-        <Message tone="error">Couldn't load janazahs. {error}</Message>
+        <Message tone="error">Couldn&apos;t load janazahs. {error}</Message>
       ) : next.length === 0 ? (
         home ? (
           <Empty

@@ -30,7 +30,7 @@ export default function RequestScreen() {
         <RequestForm key={user.uid} />
       ) : mosque.status === "rejected" ? (
         <>
-          <Message tone="error">Your request wasn't approved. If you think this is a mistake, contact us.</Message>
+          <Message tone="error">Your request wasn&apos;t approved. If you think this is a mistake, contact us.</Message>
           <Details mosque={mosque} />
         </>
       ) : (

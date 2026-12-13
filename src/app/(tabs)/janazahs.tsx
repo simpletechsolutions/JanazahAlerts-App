@@ -128,7 +128,7 @@ export default function Janazahs() {
           <CardSkeleton />
         </>
       ) : error ? (
-        <Message tone="error">Couldn't load janazahs. {error}</Message>
+        <Message tone="error">Couldn&apos;t load janazahs. {error}</Message>
       ) : shown.length === 0 ? (
         q ? (
           <Empty

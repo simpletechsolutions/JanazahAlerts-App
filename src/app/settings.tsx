@@ -59,7 +59,7 @@ function AreaCard() {
               <Body>Postcode: {home.postcode}</Body>
               <Button title="Change" variant="secondary" onPress={() => router.push("/postcode")} />
             </View>
-            <Body muted>"Near me" distance</Body>
+            <Body muted>&quot;Near me&quot; distance</Body>
             <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: 8 }}>
               {RADIUS_CHOICES.map((miles) => {
                 const selected = home.radiusMiles === miles;
