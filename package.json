@@ -22,6 +22,8 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -31,7 +33,11 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "emulators": "firebase emulators:start --only auth,firestore",
-    "seed": "node scripts/seed-emulator.mjs"
+    "seed": "node scripts/seed-emulator.mjs",
+    "lint": "expo lint",
+    "check": "node scripts/check-when.mts",
+    "seed:prod": "bws run -- node scripts/seed-production.mts",
+    "deploy": "expo export -p web && bws run -- firebase deploy --only hosting"
   },
   "private": true
 }
