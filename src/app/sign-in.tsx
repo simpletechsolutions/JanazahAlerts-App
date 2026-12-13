@@ -25,6 +25,9 @@ const ERRORS: Record<string, string> = {
   "auth/network-request-failed": "Couldn't connect. Check your internet connection and try again.",
 };
 
+// Public on purpose: the hackathon judges sign in with it (an admin, so it can also post).
+const JUDGE = { email: "judge@janazahalerts.test", password: "JudgeDemo2026" };
+
 const errorCode = (e: unknown) => (e instanceof FirebaseError ? e.code : "");
 const friendly = (e: unknown) => ERRORS[errorCode(e)] ?? "Something went wrong. Please try again.";
 
@@ -112,6 +115,24 @@ export default function SignInScreen() {
           setMessage(null);
         }}
       />
+
+      {creating ? null : (
+        <Card style={{ gap: space.sm }}>
+          <Text style={[font.bodyStrong, { color: c.text }]}>Judging the hackathon?</Text>
+          <Text selectable style={[font.small, { color: c.textSecondary }]}>
+            Sign in as the demo admin: {JUDGE.email} / {JUDGE.password}. It can approve mosques and post janazahs.
+          </Text>
+          <Button
+            title="Fill in the judge login"
+            variant="secondary"
+            onPress={() => {
+              setEmail(JUDGE.email);
+              setPassword(JUDGE.password);
+              setMessage(null);
+            }}
+          />
+        </Card>
+      )}
 
       <Card style={{ gap: 12 }}>
         <Field

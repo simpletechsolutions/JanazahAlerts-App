@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Field, Loading, Logo } from "@/components/ui";
-import { lookupPostcode } from "@/lib/geo";
+import { lookupArea } from "@/lib/geo";
 import { markPostcodePrompted } from "@/lib/postcodePrompt";
 import { DEFAULT_RADIUS_MILES, useSession } from "@/lib/session";
 import { font, radius, shadow, space, useColors } from "@/lib/theme";
@@ -119,7 +119,7 @@ function PostcodeForm() {
     setError(null);
     let place;
     try {
-      place = await lookupPostcode(value);
+      place = await lookupArea(value);
     } catch {
       return fail("Couldn't check the postcode. Check your connection.");
     }
@@ -134,7 +134,9 @@ function PostcodeForm() {
         <Text accessibilityRole="header" style={[font.title, { color: c.text, textAlign: "center" }]}>
           Find janazahs near you
         </Text>
-        <Text style={[font.body, { color: c.textSecondary, textAlign: "center" }]}>Enter your postcode. It stays on this device.</Text>
+        <Text style={[font.body, { color: c.textSecondary, textAlign: "center" }]}>
+          Enter your UK postcode, or just the first half (like E1). It stays on this device.
+        </Text>
       </View>
       {home ? <Text style={[font.body, { color: c.textSecondary, textAlign: "center" }]}>Currently {home.postcode}</Text> : null}
       <Field
@@ -155,6 +157,13 @@ function PostcodeForm() {
         onSubmitEditing={save}
       />
       <Button title="Show janazahs" onPress={save} loading={saving} />
+      <Text style={[font.small, { color: c.textSecondary, textAlign: "center" }]}>
+        Just trying it out? The demo janazahs are around{" "}
+        <Text accessibilityRole="button" onPress={() => setValue("E1")} style={{ color: c.accentText, fontWeight: "600" }}>
+          E1 (East London)
+        </Text>
+        .
+      </Text>
     </>
   );
 }
