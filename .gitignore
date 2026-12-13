@@ -47,3 +47,5 @@ npm-debug.*
 .DS_Store
 .firebase/
 *-debug.log
+.playwright-cli/
+*.stackdump
