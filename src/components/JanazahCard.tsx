@@ -2,12 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { Linking, Platform, Pressable, Text, View } from "react-native";
 import type { Janazah } from "@/lib/types";
 import { font, radius, space, useColors } from "@/lib/theme";
-import { shortDayLabel } from "@/lib/when";
+import { shortDayLabel, ukFormat, ukParts } from "@/lib/when";
 import { Card } from "./ui";
 
 /** "Fri 11 Dec, 1:30 pm" */
 export const formatWhen = (d: Date) =>
-  d.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+  ukFormat(d, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
 export function openDirections(j: Pick<Janazah, "lat" | "lng">) {
   const dest = `${j.lat},${j.lng}`;
@@ -26,7 +26,7 @@ export function JanazahCard({ janazah: j, distanceMiles, onPress }: Props) {
   const c = useColors();
   const miles = distanceMiles?.toFixed(1);
   const tile = { color: c.onAccentSoft, fontSize: 12, lineHeight: 16 } as const;
-  const hour = j.startsAt.getHours();
+  const { hour, minute } = ukParts(j.startsAt);
   // Directions sits outside the Pressable: a button inside a button is invalid HTML on web.
   return (
     <Card style={{ gap: space.md }}>
@@ -39,7 +39,7 @@ export function JanazahCard({ janazah: j, distanceMiles, onPress }: Props) {
       >
         <View style={{ width: 68, alignSelf: "flex-start", alignItems: "center", backgroundColor: c.accentSoft, borderRadius: radius.input, padding: space.sm }}>
           <Text style={{ color: c.onAccentSoft, fontSize: 18, lineHeight: 24, fontWeight: "700" }}>
-            {hour % 12 || 12}:{String(j.startsAt.getMinutes()).padStart(2, "0")}
+            {hour % 12 || 12}:{String(minute).padStart(2, "0")}
           </Text>
           <Text style={[tile, { fontWeight: "700" }]}>{hour < 12 ? "AM" : "PM"}</Text>
           <Text style={[tile, { fontWeight: "600", marginTop: space.xs }]}>{shortDayLabel(j.startsAt)}</Text>

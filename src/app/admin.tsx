@@ -7,6 +7,7 @@ import { setMosqueStatus, useMosques } from "@/lib/data";
 import { useSession } from "@/lib/session";
 import { font, space, useColors } from "@/lib/theme";
 import type { Mosque, MosqueStatus } from "@/lib/types";
+import { ukFormat } from "@/lib/when";
 
 export default function AdminScreen() {
   const { user, isAdmin, authLoading } = useSession();
@@ -153,5 +154,5 @@ function requestedWhen(d: Date) {
   if (minutes < 1) return "just now";
   if (minutes < 60) return ago(minutes, "minute");
   if (minutes < 24 * 60) return ago(Math.floor(minutes / 60), "hour");
-  return `on ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+  return `on ${ukFormat(d, { day: "numeric", month: "short", year: "numeric" })}`;
 }

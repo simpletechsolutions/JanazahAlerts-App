@@ -147,7 +147,7 @@ function PostForm({ mosque }: { mosque: Mosque | null }) {
         {...enter}
       />
       <Text accessibilityRole="header" style={nextGroup}>When</Text>
-      <DateTimeField label="Date and time" value={startsAt} onChange={setStartsAt} error={shown.startsAt} />
+      <DateTimeField label="Date and time (UK time)" value={startsAt} onChange={setStartsAt} error={shown.startsAt} />
       <Field
         label="Notes (optional)"
         value={notes}

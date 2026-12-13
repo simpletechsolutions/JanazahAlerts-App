@@ -10,24 +10,23 @@ import { distanceMiles } from "@/lib/geo";
 import { useSession } from "@/lib/session";
 import { font, radius, space, useColors } from "@/lib/theme";
 import type { Janazah } from "@/lib/types";
+import { ukDayNumber, ukFormat } from "@/lib/when";
 
 /** "Saturday 12 December, 1:30 pm". Built from parts because ICU versions punctuate the combined format differently. */
 function fullWhen(d: Date) {
-  const weekday = d.toLocaleDateString("en-GB", { weekday: "long" });
-  const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-  const time = d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true });
+  const weekday = ukFormat(d, { weekday: "long" });
+  const date = ukFormat(d, { day: "numeric", month: "long" });
+  const time = ukFormat(d, { hour: "numeric", minute: "2-digit", hour12: true });
   return `${weekday} ${date}, ${time}`;
 }
 
 /** "in 20 minutes", "in 3 hours", "tomorrow", "in 4 days". Hand-written so it doesn't depend on Hermes Intl support. */
 function fromNow(d: Date) {
   const plural = (n: number, unit: string) => `in ${n} ${unit}${n === 1 ? "" : "s"}`;
-  const midnight = (x: Date) => new Date(x).setHours(0, 0, 0, 0);
   const now = new Date();
   const minutes = Math.max(1, Math.round((d.getTime() - now.getTime()) / 60_000));
   if (minutes < 60) return plural(minutes, "minute");
-  // Rounded, so a 23 or 25 hour day at a clock change still counts as one.
-  const days = Math.round((midnight(d) - midnight(now)) / 86_400_000);
+  const days = ukDayNumber(d) - ukDayNumber(now);
   if (days === 0) return plural(Math.round(minutes / 60), "hour");
   return days === 1 ? "tomorrow" : plural(days, "day");
 }

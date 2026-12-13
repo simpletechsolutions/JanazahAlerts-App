@@ -2,16 +2,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Text, useColorScheme, View } from "react-native";
 import { font, radius, useColors } from "@/lib/theme";
+import { fromUkInput, toUkInput } from "@/lib/when";
 
 type Props = { label: string; value: Date; onChange: (d: Date) => void; error?: string };
 
-/** Local time as `YYYY-MM-DDTHH:mm`, or "" while the input is incomplete (which leaves the typed parts alone). */
-function toInputValue(d: Date) {
-  if (Number.isNaN(d.getTime())) return "";
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
-
-/** Date and time input using the browser's own picker. An incomplete value is reported as an Invalid Date. */
+/** Date and time input in UK time, using the browser's own picker. An incomplete value is reported as an Invalid Date. */
 export function DateTimeField({ label, value, onChange, error }: Props) {
   const c = useColors();
   const scheme = useColorScheme();
@@ -23,8 +18,8 @@ export function DateTimeField({ label, value, onChange, error }: Props) {
         type="datetime-local"
         aria-label={label}
         aria-invalid={!!error}
-        value={toInputValue(value)}
-        onChange={(e) => onChange(new Date(e.target.value))}
+        value={toUkInput(value)}
+        onChange={(e) => onChange(fromUkInput(e.target.value))}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={{
